@@ -7,11 +7,11 @@ import uuid
 # association table
 from sqlalchemy import MetaData
 
-user_communities = Table(
-    'user_communities', Base.metadata,
-    Column('user_id', UUID(as_uuid=True), ForeignKey('users.id', ondelete='CASCADE'), primary_key=True),
-    Column('community_id', UUID(as_uuid=True), ForeignKey('communities.id', ondelete='CASCADE'), primary_key=True),
-)
+# user_communities = Table(
+#     'user_communities', Base.metadata,
+#     Column('user_id', UUID(as_uuid=True), ForeignKey('users.id', ondelete='CASCADE'), primary_key=True),
+#     Column('community_id', UUID(as_uuid=True), ForeignKey('communities.id', ondelete='CASCADE'), primary_key=True),
+# )
 
 
 class Community(Base):
@@ -31,6 +31,9 @@ class CommunityMembership(Base):
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     community_id = Column(UUID(as_uuid=True), ForeignKey("communities.id", ondelete="CASCADE"), primary_key=True)
     role = Column(String, nullable=False, default="member")  # admin | member
+
+    user = relationship("User", back_populates="memberships")
+    community = relationship("Community", back_populates="memberships")
 
 
 class CommunityJoinRequest(Base):
