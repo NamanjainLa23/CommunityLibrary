@@ -13,13 +13,10 @@ router = APIRouter(prefix="/api/users", tags=["users"])
 def list_users(db: Session = Depends(get_db), current_user = Depends(get_current_user)):
     # return users who share at least one community with current_user (exclude self)
     allowed = set()
-    try:
-        for c in current_user.communities:
-            for m in c.members:
-                if m.id != current_user.id:
-                    allowed.add(m.id)
-    except Exception:
-        allowed = set()
+    for mine in current_user.memberships:
+        for other in mine.community.memberships:
+            if other.user_id != current_user.id:
+                allowed.add(other.user_id)
 
     if not allowed:
         return []

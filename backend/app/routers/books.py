@@ -106,13 +106,7 @@ def list_public_books(request: Request, owner_id: Optional[UUID] = None, owner_u
 
     if current_user:
         # build set of allowed owner ids from communities
-        allowed = set()
-        try:
-            for c in current_user.communities:
-                for m in c.members:
-                    allowed.add(m.id)
-        except Exception:
-            allowed = set()
+        allowed = {other.user_id for mine in current_user.memberships for other in mine.community.memberships}
         books = [b for b in books if b.owner_id in allowed]
 
     for b in books:

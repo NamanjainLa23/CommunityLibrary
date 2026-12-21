@@ -23,6 +23,4 @@ class User(Base):
     borrow_requests = relationship("BorrowRequest", back_populates="requester", foreign_keys="BorrowRequest.requester_id")
     owned_borrow_requests = relationship("BorrowRequest", back_populates="owner", foreign_keys="BorrowRequest.owner_id")
 
-    # communities: many-to-many with Community
-    from app.models.community import user_communities
-    communities = relationship("Community", secondary=user_communities, back_populates="members")
+    memberships = relationship("CommunityMembership", back_populates="user", cascade="all, delete-orphan")

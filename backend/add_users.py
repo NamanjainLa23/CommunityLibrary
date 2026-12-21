@@ -1,7 +1,7 @@
 import random
 from app.db import SessionLocal, Base, engine
 from app.models.user import User
-from app.models.community import Community
+from app.models.community import Community, CommunityMembership
 from app.models import book, borrow  # noqa: ensure related models load
 from app.core.security import get_password_hash
 Base.metadata.create_all(bind=engine)
@@ -42,9 +42,13 @@ for username, email, first, last, mobile in users_data:
         is_active=True,
     )
     # assign 2–3 random communities
-    user.communities = random.sample(communities, k=min(3, len(communities)))
+    picked = random.sample(communities, k=min(3, len(communities)))
     db.add(user)
-    created.append(user)
+    db.flush()
+    for c in picked:
+        db.add(CommunityMembership(user_id=user.id, community_id=c.id, role="member"))
+        db.add(user)
+        created.append(user)
 db.commit()
 print(f"Users: {db.query(User).count()}")
 for u in db.query(User).all():
