@@ -276,3 +276,12 @@ def leave_community(community_id: UUID, db: Session = Depends(get_db), user=Depe
     cancel_orphaned_requests(db, user.id)
     db.commit()
     return {"status": "left", "community_deleted": deleted}
+
+
+@router.get("/{community_id}/preview", response_model=schemas.Preview)
+def preview_shelf(community_id: UUID, db: Session = Depends(get_db), user=Depends(get_current_user)):
+    """Any signed-in user may browse public titles. No owner details."""
+    c = get_community_or_404(db, community_id)
+    members = db.query(CommunityMembership.user_id).filter(CommunityMembership.community_id == c.id)
+    q = db.query(BookModel).filter(BookModel.is_public.is_(True), BookModel.owner_id.in_(members))
+    return {"total": q.count(), "books": q.order_by(BookModel.created_at.desc()).limit(12).all()}

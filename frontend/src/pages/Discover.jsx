@@ -5,6 +5,7 @@ import { useApp } from "../context/app";
 import { useUi } from "../context/ui";
 import { useLoad } from "../hooks";
 import api, { errorMessage } from "../services/api";
+import Welcome from "../components/Welcome";
 
 export default function Discover() {
   const [params, setParams] = useSearchParams();
@@ -40,10 +41,7 @@ export default function Discover() {
       <PageHeader title="Discover" subtitle="Books your neighbours are happy to lend." />
 
       {noCommunity ? (
-        <Empty title="Join a community to see books">
-          <p>Books are shared between members of the same community.</p>
-          <Link to="/communities" className="btn-primary mt-4">Find or create a community</Link>
-        </Empty>
+        <Welcome />
       ) : (
         <>
           <input type="search" className="input" placeholder="Search title, author, ISBN or neighbour" aria-label="Search books" value={text} onChange={(e) => setText(e.target.value)} />

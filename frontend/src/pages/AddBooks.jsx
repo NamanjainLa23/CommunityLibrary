@@ -22,7 +22,7 @@ export default function AddBooks() {
       <label className="mb-4 flex items-start gap-3 text-sm">
         <input type="checkbox" className="mt-0.5 h-4 w-4 accent-accent" checked={isPublic} onChange={(e) => setPublic(e.target.checked)} />
         <span>
-          <b>Public</b>: members of your communities can see and borrow it.
+          <b>Public</b>: signed-in users can see it in community previews, without your name. Only members can borrow.
           <span className="block text-muted">Unticked books are visible only to you.</span>
         </span>
       </label>

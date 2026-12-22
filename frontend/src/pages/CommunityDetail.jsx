@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Badge, Empty, LoadState, PageHeader } from "../components/ui";
+import { Badge, LoadState, PageHeader } from "../components/ui";
 import { useApp } from "../context/app";
 import { useUi } from "../context/ui";
 import { useLoad } from "../hooks";
 import api, { errorMessage } from "../services/api";
+import PreviewShelf from "../components/PreviewShelf";
 
 export default function CommunityDetail() {
   const { id } = useParams();
@@ -124,7 +125,7 @@ export default function CommunityDetail() {
                 </ul>
               </section>
             ) : (
-              <Empty title="Members only">Join to see who's here and what they're lending.</Empty>
+              <PreviewShelf communityId={id} />
             )}
           </>
         )}

@@ -62,3 +62,16 @@ class JoinRequestOut(BaseModel):
     username: Optional[str] = None
     name: Optional[str] = None
     created_at: Optional[datetime] = None
+
+class PreviewBook(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    title: str
+    author: Optional[str] = None
+    image_url: Optional[str] = None
+
+
+class Preview(BaseModel):
+    total: int
+    books: List[PreviewBook]
