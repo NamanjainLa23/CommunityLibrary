@@ -23,7 +23,7 @@ credentials_exception = HTTPException(
 
 SECRET_KEY = os.getenv("JWT_SECRET", "change-me")
 ALGORITHM = os.getenv("JWT_ALGORITHM", "HS256")
-ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
+ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "1440"))
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -58,11 +58,6 @@ def get_current_user(
     from app.models.user import User as UserModel
 
     user = db.query(UserModel).filter(UserModel.mobile == mobile).first()
-    if user is None:
+    if user is None or user.is_active is False:
         raise credentials_exception
     return user
-
-def require_admin(current_user= Depends(get_current_user)):
-    if not current_user.is_admin:
-        raise HTTPException(status_code=403, detail="Admin access required")
-    return current_user

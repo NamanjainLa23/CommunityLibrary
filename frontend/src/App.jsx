@@ -1,39 +1,60 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import Signup from "./pages/Signup";
+import { useEffect } from "react";
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import Layout from "./components/Layout";
+import { AppProvider } from "./context/app";
+import { UiProvider } from "./context/ui";
+import Activity from "./pages/Activity";
+import AddBooks from "./pages/AddBooks";
+import Communities from "./pages/Communities";
+import CommunityDetail from "./pages/CommunityDetail";
+import Discover from "./pages/Discover";
+import Library from "./pages/Library";
 import Login from "./pages/Login";
-import Dashboard from "./pages/Dashboard";
-import AddBook from "./pages/AddBook";
-import MyBooks from "./pages/MyBooks"
-import UserProfile from "./pages/UserProfile";
-import NearbyBooks from "./pages/NearbyBooks";
-import Search from "./pages/Search";
-import { loadToken } from "./services/auth";
+import Notifications from "./pages/Notifications";
+import Signup from "./pages/Signup";
+import { setUnauthorizedHandler } from "./services/api";
+import { clearToken, loadToken } from "./services/auth";
 
-function App() {
-  loadToken(); // ensure axios header set if token present
+loadToken(); // before any request is made
 
-  const PrivateRoute = ({ children }) => {
-    const t = !!localStorage.getItem("booklender_token");
-    return t ? children : <Navigate to="/login" />;
-  };
+function SessionGuard() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      clearToken();
+      navigate("/login", { replace: true, state: { expired: true } });
+    });
+  }, [navigate]);
+  return <Outlet />;
+}
 
+function Private() {
+  const location = useLocation();
+  if (!loadToken()) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  return <AppProvider><Layout /></AppProvider>;
+}
+
+export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Navigate to="/dashboard" />} />
-        <Route path="/signup" element={<Signup />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/add-book" element={<PrivateRoute><AddBook/></PrivateRoute>} />
-        <Route path="/my-books" element={<PrivateRoute><MyBooks/></PrivateRoute>} />
-        <Route path="/user/:usernameOrId" element={<UserProfile/>} />
-        <Route path="/users" element={<PrivateRoute><NearbyBooks/></PrivateRoute>} />
-        <Route path="/search" element={<Search/>} />
-        <Route path="/dashboard" element={
-          <PrivateRoute><Dashboard/></PrivateRoute>
-        } />
-      </Routes>
+      <UiProvider>
+        <Routes>
+          <Route element={<SessionGuard />}>
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+            <Route element={<Private />}>
+              <Route path="/discover" element={<Discover />} />
+              <Route path="/library" element={<Library />} />
+              <Route path="/add" element={<AddBooks />} />
+              <Route path="/activity" element={<Activity />} />
+              <Route path="/communities" element={<Communities />} />
+              <Route path="/communities/:id" element={<CommunityDetail />} />
+              <Route path="/notifications" element={<Notifications />} />
+            </Route>
+            <Route path="*" element={<Navigate to="/discover" replace />} />
+          </Route>
+        </Routes>
+      </UiProvider>
     </BrowserRouter>
   );
 }
-
-export default App;

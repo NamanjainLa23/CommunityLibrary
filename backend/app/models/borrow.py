@@ -28,7 +28,7 @@ class BorrowRequest(Base):
         nullable=False,
         index=True,
     )
-    status = Column(String, default='pending')  # pending, approved, rejected, cancelled
+    status = Column(String, default='pending')  # pending, approved, completed (= handed over), return_requested, returned, rejected, cancelled
     message = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 

@@ -1,31 +1,23 @@
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
 from typing import List
-from app.models.user import User as UserModel
-from app.schemas.user import UserOut
+
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+
 from app.core.security import get_current_user
 from app.db import get_db
+from app.models.user import User as UserModel
+from app.schemas.user import PublicUser, UserOut
+from app.services import peer_ids
 
 router = APIRouter(prefix="/api/users", tags=["users"])
 
-@router.get("", response_model=List[UserOut])
-@router.get("/", response_model=List[UserOut])
-def list_users(db: Session = Depends(get_db), current_user = Depends(get_current_user)):
-    # return users who share at least one community with current_user (exclude self)
-    allowed = set()
-    for mine in current_user.memberships:
-        for other in mine.community.memberships:
-            if other.user_id != current_user.id:
-                allowed.add(other.user_id)
 
-    if not allowed:
-        return []
-
-    return db.query(UserModel).filter(UserModel.id.in_(list(allowed))).all()
+@router.get("", response_model=List[PublicUser])
+def list_users(db: Session = Depends(get_db), user=Depends(get_current_user)):
+    """People who share at least one community with you."""
+    return db.query(UserModel).filter(UserModel.id.in_(peer_ids(db, user.id))).order_by(UserModel.username).all()
 
 
 @router.get("/me", response_model=UserOut)
-def get_me(current_user = Depends(get_current_user)):
-    if not current_user:
-        raise HTTPException(status_code=401, detail="Not authenticated")
-    return current_user
+def get_me(user=Depends(get_current_user)):
+    return user

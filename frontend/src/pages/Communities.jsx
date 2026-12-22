@@ -1,92 +1,95 @@
-import { useEffect, useState } from "react";
-import api from "../services/api";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Badge, Count, Empty, LoadState, PageHeader } from "../components/ui";
+import { useUi } from "../context/ui";
+import { useLoad } from "../hooks";
+import api, { errorMessage } from "../services/api";
 
-export default function Communities(){
-  const [my, setMy] = useState([]);
-  const [available, setAvailable] = useState([]);
-  const [err, setErr] = useState("");
+export default function Communities() {
+  const [name, setName] = useState("");
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const { toast } = useUi();
+  const navigate = useNavigate();
+  const list = useLoad(async () => (await api.get("/communities")).data);
+  const all = list.data || [];
+  const mine = all.filter((c) => c.role);
+  const manageOnly = all.filter((c) => !c.role && c.can_manage && c.pending_count > 0);
+  const others = all.filter((c) => !c.role && c.name.toLowerCase().includes(text.trim().toLowerCase()));
 
-  const load = async ()=>{
-    setErr("");
-    let mine = [];
-    let all = [];
-
-    try{
-      const res = await api.get('/communities/me');
-      mine = res.data || [];
-      setMy(mine);
-    }catch(e){
-      setMy([]);
-    }
-    try{
-      const res2 = await api.get('/communities/available');
-      setAvailable(res2.data || []);
-    }catch(e){
-      setAvailable([]);
+  const run = async (action, success) => {
+    setBusy(true);
+    try {
+      await action();
+      toast(success);
+    } catch (e) {
+      toast(errorMessage(e), "error");
+    } finally {
+      await list.reload();
+      setBusy(false);
     }
   };
 
-  useEffect(()=>{ load(); }, []);
-
-  const join = async (id)=>{
-    if(!confirm('Join this community?')) return;
-    try{
-      await api.post(`/communities/${encodeURIComponent(id)}/join`);
-      await load();
-    }catch(e){
-      alert('Failed to join');
+  const create = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const res = await api.post("/communities", { name });
+      toast("Community created. You're its admin.");
+      navigate(`/communities/${res.data.id}`);
+    } catch (err) {
+      toast(errorMessage(err), "error");
+      setBusy(false);
     }
-  }
+  };
 
-  const leave = async (id)=>{
-    if(!confirm('Leave this community?')) return;
-    try{
-      await api.post(`/communities/${encodeURIComponent(id)}/leave`);
-      await load();
-    }catch(e){
-      alert('Failed to leave');
-    }
-  }
+  const row = (c, action) => (
+    <li key={c.id} className="card flex items-center gap-3 p-4">
+      <div className="min-w-0 flex-1">
+        <Link to={`/communities/${c.id}`} className="block truncate font-serif text-lg hover:text-accent">{c.name}</Link>
+        <p className="text-sm text-muted">{c.member_count} member{c.member_count === 1 ? "" : "s"}</p>
+      </div>
+      {c.role === "admin" && <Badge tone="blue">Admin</Badge>}
+      {c.pending_count > 0 && <Count n={c.pending_count} />}
+      {action}
+    </li>
+  );
 
   return (
-    <div className="p-4">
-      <h3 className="text-lg font-medium mb-3">Communities</h3>
-      {err && <div className="text-sm text-red-600 mb-2">{err}</div>}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white p-3 rounded">
-          <h4 className="font-medium mb-2">Your Communities</h4>
-          {my.length===0 && <div className="text-sm text-gray-600">You are not a member of any communities.</div>}
-          <div className="space-y-2 mt-2">
-            {my.map(c => (
-              <div key={c.id} className="flex items-center justify-between p-2 border rounded">
-                <div>
-                  <div className="font-medium">{c.name}</div>
-                </div>
-                <div>
-                  <button onClick={()=>leave(c.id)} className="text-sm text-red-600">Leave</button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+    <>
+      <PageHeader title="Communities" subtitle="Books are shared within the groups you belong to." />
+      <form onSubmit={create} className="card mb-6 flex flex-col gap-2 p-4 sm:flex-row">
+        <input className="input" aria-label="New community name" placeholder="Start a new community, e.g. Maple Court" minLength={3} maxLength={80} required value={name} onChange={(e) => setName(e.target.value)} />
+        <button className="btn-primary shrink-0" disabled={busy}>Create community</button>
+      </form>
 
-        <div className="bg-white p-3 rounded">
-          <h4 className="font-medium mb-2">Available Communities</h4>
-          {available.length===0 && <div className="text-sm text-gray-600">No communities available.</div>}
-          <div className="space-y-2 mt-2">
-            {available.map(c => (
-              <div key={c.id} className="flex items-center justify-between p-2 border rounded">
-                <div>
-                  <div className="font-medium">{c.name}</div>
-                </div>
-                <div>
-                  <button onClick={()=>join(c.id)} className="text-sm text-indigo-600">Join</button>
-                </div>
-              </div>
-            ))}
-          </div>
+      <LoadState loading={list.loading} error={list.error} onRetry={list.reload}>
+        <div className="grid gap-8 lg:grid-cols-2">
+          <section>
+            <h2 className="mb-2 font-serif text-xl">Yours</h2>
+            {mine.length === 0 && <Empty title="None yet">Ask to join one, or create your own.</Empty>}
+            <ul className="space-y-2">{mine.map((c) => row(c, <Link to={`/communities/${c.id}`} className="btn-secondary">Open</Link>))}</ul>
+            {manageOnly.length > 0 && (
+              <>
+                <h2 className="mb-2 mt-6 font-serif text-xl">Needs a site admin</h2>
+                <ul className="space-y-2">{manageOnly.map((c) => row(c, <Link to={`/communities/${c.id}`} className="btn-secondary">Review</Link>))}</ul>
+              </>
+            )}
+          </section>
+          <section>
+            <h2 className="mb-2 font-serif text-xl">Find more</h2>
+            <input type="search" className="input mb-2" aria-label="Search communities" placeholder="Search communities" value={text} onChange={(e) => setText(e.target.value)} />
+            {others.length === 0 && <Empty title="No other communities" />}
+            <ul className="space-y-2">
+              {others.map((c) => row(c, c.request_pending ? (
+                <button className="btn-secondary" disabled={busy} onClick={() => run(() => api.delete(`/communities/${c.id}/join`), "Request withdrawn")}>Cancel request</button>
+              ) : (
+                <button className="btn-primary" disabled={busy} onClick={() => run(() => api.post(`/communities/${c.id}/join`), "Request sent to the admins")}>Ask to join</button>
+              )))}
+            </ul>
+          </section>
         </div>
-      </div>
-    </div>
+      </LoadState>
+    </>
   );
 }

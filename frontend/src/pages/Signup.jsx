@@ -1,45 +1,53 @@
 import { useState } from "react";
-import api from "../services/api";
+import { Link, useNavigate } from "react-router-dom";
+import AuthShell, { Field, PasswordField, useServerWake } from "../components/AuthShell";
+import api, { errorMessage } from "../services/api";
 import { saveToken } from "../services/auth";
-import { useNavigate, Link } from "react-router-dom";
 
 export default function Signup() {
-  const [form, setForm] = useState({ username: "", email: "", first_name: "", last_name: "", mobile: "", password: "" });
+  const [form, setForm] = useState({ first_name: "", last_name: "", username: "", email: "", mobile: "", password: "" });
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const server = useServerWake();
   const navigate = useNavigate();
+
+  const bind = (key) => ({ value: form[key], onChange: (e) => setForm({ ...form, [key]: e.target.value }) });
 
   const submit = async (e) => {
     e.preventDefault();
-    setError("");
+    setError(""); setBusy(true);
     try {
-      const res = await api.post("/auth/signup", form);
-      // API returns user; auto-login by calling login endpoint
-      const loginRes = await api.post("/auth/login", { mobile: form.mobile, password: form.password });
-      saveToken(loginRes.data);
-      navigate("/dashboard");
+      await api.post("/auth/signup", form);
+      const res = await api.post("/auth/login", { mobile: form.mobile, password: form.password });
+      saveToken(res.data);
+      navigate("/communities", { replace: true }); // first step for a new member
     } catch (err) {
-      setError(err?.response?.data?.detail || "Signup failed");
+      setError(errorMessage(err, "Signup failed"));
+      setBusy(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-      <div className="w-full max-w-md bg-white rounded-xl shadow p-6">
-        <h1 className="text-2xl font-semibold mb-4">Create account</h1>
-        {error && <div className="mb-3 text-sm text-red-600">{error}</div>}
-        <form onSubmit={submit} className="space-y-3">
-          <input className="w-full p-2 border rounded" placeholder="Username" value={form.username} onChange={e=>setForm({...form, username:e.target.value})} required />
-          <input className="w-full p-2 border rounded" placeholder="Email" type="email" value={form.email} onChange={e=>setForm({...form, email:e.target.value})} required />
-          <input className="w-full p-2 border rounded" placeholder="First name" value={form.first_name} onChange={e=>setForm({...form, first_name:e.target.value})} />
-          <input className="w-full p-2 border rounded" placeholder="Last name" value={form.last_name} onChange={e=>setForm({...form, last_name:e.target.value})} />
-          <input className="w-full p-2 border rounded" placeholder="Mobile" value={form.mobile} onChange={e=>setForm({...form, mobile:e.target.value})} />
-          <input className="w-full p-2 border rounded" placeholder="Password" type="password" value={form.password} onChange={e=>setForm({...form, password:e.target.value})} required />
-          <button className="w-full bg-indigo-600 text-white p-2 rounded hover:bg-indigo-700">Sign up</button>
-        </form>
-        <p className="mt-4 text-center text-sm">
-          Already have an account? <Link to="/login" className="text-indigo-600">Login</Link>
-        </p>
-      </div>
-    </div>
+    <AuthShell
+      title="Create your card"
+      subtitle="Your number is shared only with people you're swapping a book with."
+      server={server}
+      error={error}
+      footer={<>Already have an account? <Link to="/login" className="font-medium text-accent underline">Sign in</Link></>}
+    >
+      <form onSubmit={submit} className="space-y-3">
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="First name" autoComplete="given-name" maxLength={60} {...bind("first_name")} />
+          <Field label="Last name" autoComplete="family-name" maxLength={60} {...bind("last_name")} />
+        </div>
+        <Field label="Username" autoComplete="username" minLength={3} maxLength={30} pattern="[A-Za-z0-9_.\-]+" title="Letters, numbers, dot, dash or underscore" required {...bind("username")} />
+        <Field label="Email" type="email" autoComplete="email" required {...bind("email")} />
+        <Field label="Mobile number" type="tel" autoComplete="tel" required {...bind("mobile")} />
+        <PasswordField label="Password (at least 8 characters)" autoComplete="new-password" minLength={8} maxLength={72} required {...bind("password")} />
+        <button className="btn-primary w-full py-3" disabled={busy || server !== "ready"}>
+          {busy ? "Creating…" : "Create account"}
+        </button>
+      </form>
+    </AuthShell>
   );
 }

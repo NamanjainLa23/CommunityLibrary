@@ -14,7 +14,6 @@ export function formatIsbn(isbn){
   if(s.length===13){
     // common case: 978 or 979 prefix
     const prefix = s.slice(0,3);
-    const rest = s.slice(3,12);
     const check = s.slice(12);
     // heuristic: if registration group is 0 or 1 (English), split as 3-1-3-5-1
     const group = s.charAt(3);
@@ -55,6 +54,7 @@ export function isValidIsbn(isbn){
   const s = normalizeIsbn(isbn);
   if(!s) return false;
   if(s.length===13){
+    if(!/^97[89]/.test(s)) return false;
     const digits = s.split('').map(c=>parseInt(c,10));
     if(digits.some(d=>Number.isNaN(d))) return false;
     const sum = digits.slice(0,12).reduce((acc,d,i)=>(i%2===0?acc+d:acc+3*d),0);
@@ -74,4 +74,12 @@ export function isValidIsbn(isbn){
   return false;
 }
 
-export default { normalizeIsbn, formatIsbn, isValidIsbn };
+
+/** Find an ISBN in scanned text: a barcode number, or a QR code holding a URL or label. */
+export function extractIsbn(text){
+  const whole = String(text || '').trim();
+  if(/^[\dXx\s-]+$/.test(whole) && isValidIsbn(whole)) return normalizeIsbn(whole);
+  const candidates = whole.match(/97[89](?:[-\s]?\d){10}|(?<!\d)\d{9}[\dXx](?![\dXx])/g) || [];
+  const found = candidates.find(isValidIsbn);
+  return found ? normalizeIsbn(found) : null;
+}

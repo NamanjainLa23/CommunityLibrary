@@ -26,7 +26,7 @@ class Book(Base):
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
     
     owner = relationship("User", back_populates="books")
-    borrow_requests = relationship("BorrowRequest", back_populates="book")
+    borrow_requests = relationship("BorrowRequest", back_populates="book", cascade="all, delete-orphan")
     
     def __repr__(self):
         return f"<Book {self.title}>"
