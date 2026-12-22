@@ -1,0 +1,11 @@
+cd backend
+source venv/bin/activate  
+uvicorn app.main:app --reload --port 8000
+
+cd frontend
+npm run dev
+
+ngrok http 5173
+
+psql "host=aws-0-ap-south-1.pooler.supabase.com port=5432 dbname=postgres user=postgres.wnjzxewdxtvmmjlqdhwv sslmode=require"
+
