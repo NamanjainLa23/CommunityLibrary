@@ -22,14 +22,29 @@ export function Modal({ title, onClose, children }) {
   );
 }
 
+const BANNERS = {
+  Discover: ["from-violet-700 to-rose-600", "Your next favourite story might be next door."],
+  "My shelf": ["from-emerald-700 to-sky-700", "Books are happiest when they're being read."],
+  "Add books": ["from-orange-700 to-rose-600", "One more for the shelf."],
+  Loans: ["from-sky-700 to-violet-700", "Good books come home again."],
+  Communities: ["from-rose-700 to-orange-600", "Readers are better together."],
+};
+
 export function PageHeader({ title, subtitle, children }) {
+  const [gradient, line] = BANNERS[title] || ["from-indigo-700 to-pink-600", ""];
   return (
-    <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="font-serif text-3xl">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+    <header className={`relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br ${gradient} p-6 text-white shadow-lg`}>
+      <div aria-hidden className="absolute bottom-0 right-6 hidden items-end gap-1 opacity-60 sm:flex">
+        {[["#fde047", 70], ["#fb7185", 92], ["#5eead4", 60], ["#c4b5fd", 84], ["#fdba74", 74]].map(([color, height]) => (
+          <span key={color} className="w-4 rounded-t-sm" style={{ background: color, height }} />
+        ))}
       </div>
-      {children}
+      <div className="relative sm:pr-32">
+        <h1 className="font-serif text-3xl sm:text-4xl">{title}</h1>
+        {subtitle && <p className="mt-1 text-sm text-white/90">{subtitle}</p>}
+        {line && <p className="mt-3 font-serif italic text-white/90">{line}</p>}
+        {children && <div className="mt-4 inline-flex flex-wrap gap-2 rounded-full bg-white/95 p-1">{children}</div>}
+      </div>
     </header>
   );
 }

@@ -36,20 +36,20 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen md:flex">
-      <aside className="hidden w-60 shrink-0 border-r border-line bg-page md:block">
+      <aside className="hidden w-60 shrink-0 bg-gradient-to-b from-[#2b1d3a] to-[#5b1f54] text-white md:block">
         <div className="sticky top-0 flex h-screen flex-col p-4">
           <p className="mb-6 px-3 font-serif text-xl">Community Library</p>
           <nav className="space-y-1">
             {[...items, { to: "/notifications", icon: "bell", label: "Notifications", count: counts.unread }].map((i) => (
-              <NavLink key={i.to} to={i.to} className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${isActive ? "bg-accent text-white" : "text-muted hover:bg-paper hover:text-ink"}`}>
+              <NavLink key={i.to} to={i.to} className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${isActive ? "bg-white text-ink" : "text-white/80 hover:bg-white/10 hover:text-white"}`}>
                 <Icon name={i.icon} /> <span className="flex-1">{i.label}</span>
                 {i.count > 0 && <Count n={i.count} />}
               </NavLink>
             ))}
           </nav>
-          <div className="mt-auto border-t border-line px-3 pt-3 text-sm">
+          <div className="mt-auto border-t border-white/20 px-3 pt-3 text-sm">
             <p className="truncate font-medium">{me?.username}</p>
-            <button onClick={logout} className="mt-1 text-muted hover:text-red-700">Log out</button>
+            <button onClick={logout} className="mt-1 text-white/70 hover:text-white">Log out</button>
           </div>
         </div>
       </aside>

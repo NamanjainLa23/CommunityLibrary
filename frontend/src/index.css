@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #f4efe6;
-  --color-page: #fffaf3;
-  --color-ink: #3d2c1e;
-  --color-muted: #6b5344;
-  --color-accent: #c2410c;
-  --color-accent-dark: #9a3412;
-  --color-line: #e8d9c4;
+  --color-paper: #fff4e6;
+  --color-page: #fffdf9;
+  --color-ink: #2b1d3a;
+  --color-muted: #615172;
+  --color-accent: #be185d;
+  --color-accent-dark: #9d174d;
+  --color-line: #efdcea;
   --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
 }
 
@@ -31,4 +31,25 @@
   .btn-danger { @apply btn border border-red-200 bg-page text-red-700 hover:bg-red-50; }
   .input { @apply w-full rounded-xl border border-line bg-white px-3 py-2.5 text-base focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25; }
   .card { @apply rounded-2xl border border-line bg-page shadow-[0_6px_20px_rgba(80,50,20,0.06)]; }
+}
+
+body {
+  background-image:
+    radial-gradient(circle at 0% 0%, #ffd9a8 0, transparent 35%),
+    radial-gradient(circle at 100% 15%, #dcd0ff 0, transparent 35%),
+    radial-gradient(circle at 50% 100%, #bfeee0 0, transparent 40%);
+  background-attachment: fixed;
+}
+
+/* each card gets a book spine */
+li.card { border-left-width: 7px; transition: transform .15s, box-shadow .15s; }
+li.card:nth-child(5n+1) { border-left-color: #e11d48; }
+li.card:nth-child(5n+2) { border-left-color: #7c3aed; }
+li.card:nth-child(5n+3) { border-left-color: #0d9488; }
+li.card:nth-child(5n+4) { border-left-color: #ea580c; }
+li.card:nth-child(5n)   { border-left-color: #2563eb; }
+li.card:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(70,30,90,.14); }
+
+@media (prefers-reduced-motion: reduce) {
+  li.card, li.card:hover { transition: none; transform: none; }
 }
