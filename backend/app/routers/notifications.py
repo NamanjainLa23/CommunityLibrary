@@ -36,3 +36,10 @@ def read_all(db: Session = Depends(get_db), user=Depends(get_current_user)):
     db.query(Notification).filter_by(user_id=user.id, is_read=False).update({"is_read": True})
     db.commit()
     return {"ok": True}
+
+
+@router.post("/{notification_id}/read")
+def read_one(notification_id: int, db: Session = Depends(get_db), user=Depends(get_current_user)):
+    db.query(Notification).filter_by(id=notification_id, user_id=user.id).update({"is_read": True})
+    db.commit()
+    return {"ok": True}

@@ -52,7 +52,7 @@ for username, email, first, last, mobile in users_data:
 db.commit()
 print(f"Users: {db.query(User).count()}")
 for u in db.query(User).all():
-    names = [c.name for c in u.communities]
+    names = [m.community.name for m in u.memberships]
     print(f"  {u.username}: {names}")
 db.close()
 print("\nLogin with any user, password: password123")
