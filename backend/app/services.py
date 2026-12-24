@@ -1,5 +1,5 @@
 """Rules shared by several routers: who can see what, and notifications."""
-from fastapi import BackgroundTasks
+from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session, aliased
 
 from app.core.email import send_email
@@ -51,14 +51,18 @@ def notify(db: Session, tasks: BackgroundTasks, user_id, title: str, body: str =
 
 
 def cancel_orphaned_requests(db: Session, user_id):
-    """After a membership change, drop pending requests between people who no longer share a community."""
+    """After a membership change, between people who no longer share a community:
+    refuse it if a book is still out, otherwise cancel requests not yet handed over."""
     db.flush()
     peers = {row[0] for row in peer_ids(db, user_id).all()}
-    pending = db.query(BorrowRequest).filter(
-        BorrowRequest.status == "pending",
+    open_requests = db.query(BorrowRequest).filter(
+        BorrowRequest.status.in_(OPEN),
         (BorrowRequest.requester_id == user_id) | (BorrowRequest.owner_id == user_id),
     )
-    for req in pending:
-        other = req.owner_id if req.requester_id == user_id else req.requester_id
-        if other not in peers:
-            req.status = "cancelled"
+    stranded = [r for r in open_requests
+                if (r.owner_id if r.requester_id == user_id else r.requester_id) not in peers]
+    if any(r.status in OUT for r in stranded):
+        # nothing is committed yet, so the membership stays
+        raise HTTPException(status_code=400, detail="Return all borrowed and lent books first")
+    for r in stranded:
+        r.status = "cancelled"
