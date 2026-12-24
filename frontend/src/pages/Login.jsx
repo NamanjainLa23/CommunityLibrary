@@ -40,6 +40,7 @@ export default function Login() {
       <form onSubmit={submit} className="space-y-4">
         <Field label="Mobile number" type="tel" autoComplete="username" value={form.mobile} onChange={set("mobile")} required />
         <PasswordField label="Password" autoComplete="current-password" value={form.password} onChange={set("password")} required />
+        <Link to="/forgot-password" className="block text-right text-sm text-accent underline">Forgot password?</Link>
         <button className="btn-primary w-full py-3" disabled={busy || server !== "ready"}>
           {busy ? "Signing in…" : server === "ready" ? "Open the library" : "Connecting…"}
         </button>

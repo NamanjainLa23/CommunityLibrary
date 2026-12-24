@@ -5,6 +5,7 @@ from itertools import count
 # set before the app calls load_dotenv(), which never overrides existing values
 os.environ["DB_URL_OVERRIDE"] = "sqlite://"
 os.environ["SMTP_HOST"] = ""
+os.environ["BREVO_API_KEY"] = ""
 os.environ["JWT_SECRET"] = "test-secret-that-is-long-enough-for-hs256"
 
 import pytest  # noqa: E402

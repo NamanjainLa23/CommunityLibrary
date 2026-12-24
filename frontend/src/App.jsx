@@ -14,6 +14,8 @@ import Notifications from "./pages/Notifications";
 import Signup from "./pages/Signup";
 import { setUnauthorizedHandler } from "./services/api";
 import { clearToken, loadToken } from "./services/auth";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 
 loadToken(); // before any request is made
 
@@ -42,6 +44,8 @@ export default function App() {
           <Route element={<SessionGuard />}>
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route element={<Private />}>
               <Route path="/discover" element={<Discover />} />
               <Route path="/library" element={<Library />} />
