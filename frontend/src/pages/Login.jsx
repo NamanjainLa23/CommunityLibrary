@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import AuthShell, { Field, PasswordField, useServerWake } from "../components/AuthShell";
 import api, { errorMessage } from "../services/api";
 import { loadToken, saveToken } from "../services/auth";
+import InstallSteps from "../components/InstallSteps";
 
 export default function Login() {
   const [form, setForm] = useState({ mobile: "", password: "" });
@@ -45,6 +46,7 @@ export default function Login() {
           {busy ? "Signing in…" : server === "ready" ? "Open the library" : "Connecting…"}
         </button>
       </form>
+      <InstallSteps />
     </AuthShell>
   );
 }
