@@ -57,7 +57,7 @@ def login(payload: user_schemas.UserLogin, db: Session = Depends(get_db)):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Wrong mobile number or password")
     if user.is_active is False:
         raise HTTPException(status_code=403, detail="This account is disabled")
-    token = security.create_access_token(subject=user.mobile)
+    token = security.create_access_token(user)
     return {"access_token": token, "token_type": "bearer"}
 
 
@@ -120,4 +120,4 @@ def reset_password(payload: ResetPassword, db: Session = Depends(get_db)):
 
 @router.post("/refresh")
 def refresh_login(user=Depends(security.get_current_user)):
-    return {"access_token": security.create_access_token(subject=user.mobile), "token_type": "bearer"}
+    return {"access_token": security.create_access_token(user), "token_type": "bearer"}

@@ -1,6 +1,9 @@
 import os
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+from typing import 
+
+import hashlib
+import hmac
 
 import jwt
 from passlib.context import CryptContext
@@ -33,14 +36,16 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 def get_password_hash(password: str) -> str:
     return pwd_context.hash(password)
 
+def session_stamp(user) -> str:
+    """Changes when the password does, which ends older logins."""
+    return hmac.new(SECRET_KEY.encode(), user.hashed_password.encode(), hashlib.sha256).hexdigest()[:16]
 
-def create_access_token(subject: str, expires_delta: Optional[timedelta] = None) -> str:
+def create_access_token(user, expires_delta: Optional[timedelta] = None) -> str:
     expire = datetime.now(timezone.utc) + (
         expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     )
-    to_encode = {"sub": subject, "exp": expire}
+    to_encode = {"sub": user.mobile, "pv": session_stamp(user), "exp": expire}
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
-
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
@@ -58,6 +63,6 @@ def get_current_user(
     from app.models.user import User as UserModel
 
     user = db.query(UserModel).filter(UserModel.mobile == mobile).first()
-    if user is None or user.is_active is False:
+    if user is None or user.is_active is False or payload.get("pv") != session_stamp(user):
         raise credentials_exception
     return user
