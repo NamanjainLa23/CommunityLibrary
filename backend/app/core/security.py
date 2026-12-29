@@ -1,6 +1,6 @@
 import os
 from datetime import datetime, timedelta, timezone
-from typing import 
+from typing import Optional
 
 import hashlib
 import hmac
