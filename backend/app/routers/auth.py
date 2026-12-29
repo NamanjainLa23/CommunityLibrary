@@ -116,3 +116,8 @@ def reset_password(payload: ResetPassword, db: Session = Depends(get_db)):
     user.hashed_password = security.get_password_hash(payload.password)
     db.commit()
     return {"message": "Password updated"}
+
+
+@router.post("/refresh")
+def refresh_login(user=Depends(security.get_current_user)):
+    return {"access_token": security.create_access_token(subject=user.mobile), "token_type": "bearer"}

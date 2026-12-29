@@ -2,7 +2,7 @@ import axios from "axios";
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || "/api",
-  timeout: 45000, // free hosting can be slow to wake
+  timeout: 90000, // free hosting can be slow to wake
 });
 
 export const setAuthToken = (token) => {

@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import api from "../services/api";
+import { saveToken } from "../services/auth";
 
 const AppContext = createContext(null);
 export const useApp = () => useContext(AppContext);
@@ -19,6 +20,10 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     api.get("/users/me").then((r) => setMe(r.data)).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+  api.post("/auth/refresh").then((r) => saveToken(r.data)).catch(() => {});
   }, []);
 
   useEffect(() => {
