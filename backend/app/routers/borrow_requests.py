@@ -146,6 +146,14 @@ def update_request_status(
     recipient, title, body, link = messages[new]
     notify(db, tasks, recipient, f"{title}: {book.title}", body, link)
 
+    # handover and return: the owner gets a confirmation too
+    if new == "returned" or (old, new) == ("approved", "completed"):
+        receipt = (
+            f"You marked the book as given to {borrower}." if new == "completed"
+            else f"You confirmed you received the book back from {borrower}."
+        )
+        notify(db, tasks, br.owner_id, f"{title}: {book.title}", receipt, to_owner)
+
     db.commit()
     db.refresh(br)
     return to_out(br, user)
