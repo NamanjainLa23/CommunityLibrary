@@ -7,7 +7,7 @@ import httpx
 BREVO_URL = "https://api.brevo.com/v3/smtp/email"
 
 #send email using Brevo SMTP server
-def send_email(to_email: str, subject: str, body: str) -> bool:
+def send_email(to_email: str, subject: str, body: str, html: str | None = None) -> bool:
     """Send through Brevo's web API. Returns True on success."""
     api_key = os.getenv("BREVO_API_KEY")
     sender = parseaddr(os.getenv("FROM_EMAIL", ""))[1]
@@ -24,6 +24,7 @@ def send_email(to_email: str, subject: str, body: str) -> bool:
                 "to": [{"email": to_email}],
                 "subject": subject,
                 "textContent": body,
+                **({"htmlContent": html} if html else {}),
             },
             timeout=10,
         )
