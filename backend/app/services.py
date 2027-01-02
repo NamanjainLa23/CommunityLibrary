@@ -6,6 +6,7 @@ from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session, aliased
 
 from app.core.email import send_email
+from app.core.email_template import render_email
 from app.models.borrow import BorrowRequest
 from app.models.community import CommunityMembership
 from app.models.notification import Notification
@@ -46,22 +47,20 @@ def display_name(user) -> str:
 
 
 def notify(db: Session, tasks: BackgroundTasks, user_id, title: str, body: str = "", link: str = None,
-           details: str = ""):
+           book: dict = None):
     """Queue an in-app notification (caller commits) and a best-effort email.
-    `details` appears in the email only."""
+    `book` adds a book card to the email."""
     db.add(Notification(user_id=user_id, title=title, body=body, link=link))
     user = db.get(User, user_id)
     if user and user.email:
         site = os.getenv("FRONTEND_URL", "https://community-library-six.vercel.app").rstrip("/")
         url = f"{site}{link or '/notifications'}"
-        parts = [body, details] if details else [body]
-        text = "\n\n".join(parts) + f"\n\nOpen in Community Library: {url}"
-        # these hold names and book titles typed by users, so escape them
-        html = "".join("<p>" + escape(p).replace("\n", "<br>") + "</p>" for p in parts) + (
-            f'<p><a href="{escape(url)}" style="display:inline-block;padding:12px 20px;'
-            'background:#be185d;color:#ffffff;border-radius:8px;text-decoration:none">'
-            "Open in Community Library</a></p>"
-        )
+        text = body
+        if book:
+            text += f"\n\nBook: {book['title']}\nISBN: {book['isbn'] or 'Not available'}\nDate: {book['date']}"
+        text += f"\n\nOpen in Community Library: {url}"
+        headline = title.split(":")[0] if book else title
+        html = render_email(headline, body, url, f"{site}/icon-192.png", book)
         tasks.add_task(send_email, user.email, title, text, html)
 
 

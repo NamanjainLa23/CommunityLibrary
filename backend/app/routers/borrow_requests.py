@@ -148,18 +148,18 @@ def update_request_status(
     recipient, title, body, link = messages[new]
     # handover and return: both people get the book's details by email
     transaction = new == "returned" or (old, new) == ("approved", "completed")
-    details = ""
+    info = None
     if transaction:
-        today = datetime.now(IST).strftime("%d %b %Y")
-        details = f"Book: {book.title}\nISBN: {book.isbn or 'Not available'}\nDate: {today}"
-    notify(db, tasks, recipient, f"{title}: {book.title}", body, link, details)
+        info = {"title": book.title, "author": book.author, "isbn": book.isbn, "cover": book.image_url,
+                "date": datetime.now(IST).strftime("%d %b %Y")}
+    notify(db, tasks, recipient, f"{title}: {book.title}", body, link, info)
 
     if transaction:
         receipt = (
             f"You marked the book as given to {borrower}." if new == "completed"
             else f"You confirmed you received the book back from {borrower}."
         )
-        notify(db, tasks, br.owner_id, f"{title}: {book.title}", receipt, to_owner, details)
+        notify(db, tasks, br.owner_id, f"{title}: {book.title}", receipt, to_owner, info)
 
     db.commit()
     db.refresh(br)
