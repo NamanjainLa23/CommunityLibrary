@@ -1,4 +1,7 @@
 """Rules shared by several routers: who can see what, and notifications."""
+import os
+from html import escape
+
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.orm import Session, aliased
 
@@ -47,7 +50,17 @@ def notify(db: Session, tasks: BackgroundTasks, user_id, title: str, body: str =
     db.add(Notification(user_id=user_id, title=title, body=body, link=link))
     user = db.get(User, user_id)
     if user and user.email:
-        tasks.add_task(send_email, user.email, title, f"{body}\n\nOpen Community Library to respond.")
+        site = os.getenv("FRONTEND_URL", "https://community-library-six.vercel.app").rstrip("/")
+        url = f"{site}{link or '/notifications'}"
+        text = f"{body}\n\nOpen in Community Library: {url}"
+        # body holds names and book titles typed by users, so escape it
+        html = (
+            f"<p>{escape(body)}</p>"
+            f'<p><a href="{escape(url)}" style="display:inline-block;padding:12px 20px;'
+            'background:#be185d;color:#ffffff;border-radius:8px;text-decoration:none">'
+            "Open in Community Library</a></p>"
+        )
+        tasks.add_task(send_email, user.email, title, text, html)
 
 
 def cancel_orphaned_requests(db: Session, user_id):
