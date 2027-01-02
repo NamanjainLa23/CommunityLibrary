@@ -1,4 +1,5 @@
 from typing import List
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlalchemy.orm import Session, joinedload
@@ -11,6 +12,7 @@ from app.schemas import borrow as schemas
 from app.services import ACTIVE, OUT, display_name, notify, shares_community
 
 router = APIRouter(prefix="/api/borrow_requests", tags=["borrow_requests"])
+IST = timezone(timedelta(hours=5, minutes=30))  # Render's clock is UTC
 
 # (current, next) -> who may make the move
 TRANSITIONS = {
@@ -144,15 +146,20 @@ def update_request_status(
     if old == "return_requested" and new == "completed":
         messages["completed"] = (br.owner_id, "Return withdrawn", f"{borrower} is keeping the book a bit longer.", to_owner)
     recipient, title, body, link = messages[new]
-    notify(db, tasks, recipient, f"{title}: {book.title}", body, link)
+    # handover and return: both people get the book's details by email
+    transaction = new == "returned" or (old, new) == ("approved", "completed")
+    details = ""
+    if transaction:
+        today = datetime.now(IST).strftime("%d %b %Y")
+        details = f"Book: {book.title}\nISBN: {book.isbn or 'Not available'}\nDate: {today}"
+    notify(db, tasks, recipient, f"{title}: {book.title}", body, link, details)
 
-    # handover and return: the owner gets a confirmation too
-    if new == "returned" or (old, new) == ("approved", "completed"):
+    if transaction:
         receipt = (
             f"You marked the book as given to {borrower}." if new == "completed"
             else f"You confirmed you received the book back from {borrower}."
         )
-        notify(db, tasks, br.owner_id, f"{title}: {book.title}", receipt, to_owner)
+        notify(db, tasks, br.owner_id, f"{title}: {book.title}", receipt, to_owner, details)
 
     db.commit()
     db.refresh(br)
